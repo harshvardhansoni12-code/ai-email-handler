@@ -1,13 +1,5 @@
-"use client";
-export default function Home() {
-  return (
-    <div className="flex min-h-screen flex-col items-center justify-between p-24">
-      <div>
-        <div>
-          hello world!
-        </div>
+import AuthScreen from "./authscreen/AuthScreen";
 
-      </div>
-    </div>
-  );
+export default function Home() {
+  return <AuthScreen />;
 }
