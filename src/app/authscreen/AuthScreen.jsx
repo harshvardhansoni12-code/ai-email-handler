@@ -5,14 +5,33 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+const createUser = async ({ email, username }) => {
+  const response = await fetch("/api/users", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ email, username }),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error || "Unable to create account.");
+  }
+
+  return data;
+};
+
 export default function AuthScreen() {
   const [mode, setMode] = useState("login"); // "login" or "signup"
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [message, setMessage] = useState("");
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
     const normalizedEmail = email.trim().toLowerCase();
@@ -30,16 +49,29 @@ export default function AuthScreen() {
       return;
     }
 
-    if (mode === "login") {
-      setMessage(
-        `A secure OAuth sign-in link has been sent to ${normalizedEmail}. Check your inbox to continue.`,
-      );
-    } else {
-      setMessage(
-        `Account created successfully! A verification link has been sent to ${normalizedEmail}. Please check your inbox.`,
-      );
+    setIsLoading(true);
+    setMessage("");
+
+    try {
+      if (mode === "login") {
+        setMessage(
+          `A secure OAuth sign-in link has been sent to ${normalizedEmail}. Check your inbox to continue.`,
+        );
+      } else {
+        const result = await createUser({
+          email: normalizedEmail,
+          username: username.trim(),
+        });
+
+        setMessage(result.message || "Account created successfully.");
+      }
+      setIsSubmitted(true);
+    } catch (error) {
+      setMessage(error.message);
+      setIsSubmitted(false);
+    } finally {
+      setIsLoading(false);
     }
-    setIsSubmitted(true);
   };
 
   const toggleMode = () => {
@@ -121,8 +153,12 @@ export default function AuthScreen() {
             />
           </div>
 
-          <Button type="submit" className="mt-6 w-full">
-            {mode === "login" ? "Continue with email" : "Create account"}
+          <Button type="submit" className="mt-6 w-full" disabled={isLoading}>
+            {isLoading
+              ? "Please wait..."
+              : mode === "login"
+                ? "Continue with email"
+                : "Create account"}
           </Button>
 
           <div className="mt-4 rounded-2xl border border-cyan-200 bg-cyan-50 px-3 py-3 text-sm text-cyan-700">
